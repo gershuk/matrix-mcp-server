@@ -36,8 +36,12 @@ src/
 
 ### `matrix/messageProcessor.ts`
 - Message processing utilities
-- Supports text and image message types
+- Builds structured messages: eventId, timestamp, sender, msgtype, text, replyTo, media[]
 - Date-based filtering and user activity analysis
+
+### `matrix/media.ts`
+- Media URL / mxc:// parsing and authenticated media download links
+- Downloads media from the homeserver with the client access token
 
 ### `schemas/toolSchemas.ts`
 - Shared Zod schemas for tool parameters

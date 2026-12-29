@@ -75,3 +75,13 @@ export const identifyActiveUsersSchema = {
  * Schema for get-all-users tool
  */
 export const getAllUsersSchema = baseMatrixToolSchema;
+
+/**
+ * Schema for download-media tool
+ */
+export const downloadMediaSchema = {
+  ...baseMatrixToolSchema,
+  mediaUrl: z
+    .string()
+    .describe("Media URL or mxc:// URI from a message's media array"),
+};

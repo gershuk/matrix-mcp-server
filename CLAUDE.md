@@ -67,11 +67,26 @@ npm test
 The server provides these MCP tools (all require `matrixUserId` parameter):
 
 - `list-joined-rooms`: Get all rooms the authenticated user has joined
-- `get-room-messages`: Fetch recent messages from a specific room
+- `get-room-messages`: Fetch recent messages from a specific room (JSON: eventId, timestamp, sender, type, text, replyTo, media[])
 - `get-room-members`: List members of a specific room
-- `get-messages-by-date`: Filter messages by date range
+- `get-messages-by-date`: Filter messages by date range (same JSON message format)
 - `identify-active-users`: Find most active users in a room by message count
+- `download-media`: Download a media attachment by its `media[].url` or `mxcUrl` (access token is attached automatically; file is saved to `MEDIA_DOWNLOAD_DIR` or `~/MCP` in a `YYYY-MM-DD` subfolder and `path` is returned)
 - `get-all-users`: List all users known to the Matrix client
+
+Message JSON format:
+
+- `replyTo` — present when the message is a reply: `{ eventId, sender, timestamp, type, text }` of the target event
+- `media` — array of attachments: `{ type, mxcUrl, url, filename, mimeType, size, width, height, encrypted, thumbnail? }`,
+  where `url` is an authenticated media download link on the homeserver (without credentials)
+
+Time handling:
+
+- Reference time base is the Matrix server (UTC): `origin_server_ts` for messages and the HTTP `Date` header
+  of media responses for `download-media`
+- `get-messages-by-date`: date boundaries with an explicit offset/`Z` are converted as-is; naive values are
+  interpreted in `MEDIA_TZ` when set, otherwise in UTC
+- `download-media` saves to `<MEDIA_DOWNLOAD_DIR>/<YYYY-MM-DD>/` with the date taken in UTC or `MEDIA_TZ`
 
 **Required Parameters for All Tools:**
 

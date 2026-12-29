@@ -76,19 +76,28 @@ ENABLE_OAUTH=true npm run dev
 
   - `roomId` (string): Matrix room ID
   - `limit` (number, default: 20): Maximum messages to retrieve
-  - Returns formatted message content including text and images
+  - Returns messages as JSON: `eventId`, `timestamp`, `sender`, `type` (msgtype), `text`, `replyTo` (the replied event: `eventId`, `sender`, `timestamp`, `type`, `text`) and `media` (array of attachments with `url` on the homeserver, `mxcUrl`, `filename`, `mimeType`, `size`, dimensions and optional `thumbnail`)
 
 - **`get-messages-by-date`** - Filter messages by date range
 
   - `roomId` (string): Matrix room ID
   - `startDate` (string): ISO 8601 format (e.g., `2024-01-01T00:00:00Z`)
   - `endDate` (string): ISO 8601 format
-  - Returns messages within the specified timeframe
+  - Returns messages within the specified timeframe in the same JSON format as `get-room-messages`
 
 - **`identify-active-users`** - Find most active users by message count
   - `roomId` (string): Matrix room ID
   - `limit` (number, default: 10): Maximum users to return
   - Returns users ranked by message activity
+
+- **`download-media`** - Download a media attachment from the homeserver
+
+  - `mediaUrl` (string): `media[].url` or `media[].mxcUrl` from a message
+  - `filename` (string, optional): filename to save the media as (e.g. `media[].filename`)
+  - The access token is added automatically (authenticated media API)
+  - Saves the file to `<MEDIA_DOWNLOAD_DIR>/<YYYY-MM-DD>/<filename>` (default `~/MCP/<YYYY-MM-DD>/`); in Docker the host folder `${HOME}/MCP` is bind-mounted at the same path, so the returned `path` is valid on the host too
+  - The date folder is computed from the Matrix server time (HTTP `Date` header of the media response) in UTC, or in `MEDIA_TZ` if that env variable is set
+  - Returns metadata JSON (including `path` of the saved file) plus image/audio content blocks, or a base64 embedded resource for other files
 
 #### **User Tools**
 

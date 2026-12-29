@@ -12,4 +12,5 @@ export { default } from "./server.js";
 export * from "./auth/tokenExchange.js";
 export * from "./matrix/client.js";
 export * from "./matrix/messageProcessor.js";
+export * from "./matrix/media.js";
 export * from "./schemas/toolSchemas.js";
