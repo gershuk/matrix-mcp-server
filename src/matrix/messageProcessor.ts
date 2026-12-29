@@ -185,6 +185,71 @@ function buildMediaEntry(
 }
 
 /**
+ * Inline emoticon (<img data-mx-emoticon ...>) found in a rich formatted_body
+ */
+export interface Emoticon {
+  mxcUrl: string;
+  alt?: string;
+  title?: string;
+  width?: number;
+  height?: number;
+}
+
+function getAttribute(tag: string, name: string): string | undefined {
+  const doubleQuoted = new RegExp(`${name}\\s*=\\s*"([^"]*)"`, "i").exec(tag);
+  if (doubleQuoted) {
+    return doubleQuoted[1];
+  }
+  const singleQuoted = new RegExp(`${name}\\s*=\\s*'([^']*)'`, "i").exec(tag);
+  return singleQuoted ? singleQuoted[1] : undefined;
+}
+
+/**
+ * Extracts inline emoticons from the rich formatted_body of a message
+ */
+export function extractEmoticons(content: any): Emoticon[] {
+  const emoticons: Emoticon[] = [];
+  const formatted =
+    typeof content?.formatted_body === "string" ? content.formatted_body : "";
+  if (!formatted) {
+    return emoticons;
+  }
+
+  const imgTags = /<img\b[^>]*>/gi;
+  let match: RegExpExecArray | null;
+  while ((match = imgTags.exec(formatted)) !== null) {
+    const tag = match[0];
+    if (!/data-mx-emoticon/i.test(tag)) {
+      continue;
+    }
+    const src = getAttribute(tag, "src");
+    if (!isMxc(src)) {
+      continue;
+    }
+    const emoticon: Emoticon = { mxcUrl: src };
+    const alt = getAttribute(tag, "alt");
+    const title = getAttribute(tag, "title");
+    if (alt) {
+      emoticon.alt = alt;
+    }
+    if (title) {
+      emoticon.title = title;
+    }
+    const width = getAttribute(tag, "width");
+    const height = getAttribute(tag, "height");
+    if (width && Number.isFinite(Number(width))) {
+      emoticon.width = Number(width);
+    }
+    if (height && Number.isFinite(Number(height))) {
+      emoticon.height = Number(height);
+    }
+    emoticons.push(emoticon);
+  }
+
+  return emoticons;
+}
+
+/**
  * Extracts all media attachments (including several attachments per message)
  * with download links on the homeserver
  */
@@ -220,6 +285,21 @@ export function extractMedia(
         typeof attachment.msgtype === "string" ? attachment.msgtype : "m.file";
       addEntry(buildMediaEntry(client, attachmentType, attachment));
     }
+  }
+
+  for (const emoticon of extractEmoticons(content)) {
+    const url = mxcToHttpUrl(client, emoticon.mxcUrl);
+    if (!url) {
+      continue;
+    }
+    addEntry({
+      type: "m.image",
+      mxcUrl: emoticon.mxcUrl,
+      url,
+      filename: (emoticon.alt || emoticon.title || "").replace(/^:+|:+$/g, "") || undefined,
+      width: emoticon.width,
+      height: emoticon.height,
+    });
   }
 
   return media;
@@ -272,7 +352,11 @@ function getEventText(content: any): string {
   }
   const body = typeof content.body === "string" ? content.body : "";
   if (!body) {
-    return "";
+    // Emoticon-only messages carry an empty body, keep their names as text
+    return extractEmoticons(content)
+      .map((emoticon) => emoticon.alt || emoticon.title)
+      .filter((name): name is string => Boolean(name))
+      .join(" ");
   }
   return getReplyEventId(content) ? stripReplyFallback(body, content) : body;
 }

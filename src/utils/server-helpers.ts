@@ -83,7 +83,8 @@ export function getMatrixContext(
 export async function createConfiguredMatrixClient(
   homeserverUrl: string,
   matrixUserId: string,
-  accessToken: string
+  accessToken: string,
+  initialSyncLimit?: number
 ) {
   let resolvedToken = accessToken;
   let resolvedUserId = matrixUserId;
@@ -107,5 +108,6 @@ export async function createConfiguredMatrixClient(
     enableOAuth: ENABLE_OAUTH,
     tokenExchangeConfig: tokenExchangeConfig,
     enableTokenExchange: ENABLE_TOKEN_EXCHANGE,
+    initialSyncLimit,
   });
 }

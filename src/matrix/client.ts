@@ -15,6 +15,7 @@ export interface MatrixClientConfig {
   enableOAuth: boolean;
   tokenExchangeConfig?: TokenExchangeConfig;
   enableTokenExchange: boolean;
+  initialSyncLimit?: number;
 }
 
 /**
@@ -33,6 +34,7 @@ export async function createMatrixClient(
     enableOAuth,
     tokenExchangeConfig,
     enableTokenExchange,
+    initialSyncLimit,
   } = config;
 
   if (!homeserverUrl) {
@@ -90,7 +92,9 @@ export async function createMatrixClient(
       throw new Error("No valid access token available for Matrix client.");
     }
 
-    await client.startClient({ initialSyncLimit: 100 });
+    await client.startClient({
+      initialSyncLimit: initialSyncLimit ?? 500,
+    });
 
     // Wait for the initial sync to complete
     await new Promise<void>((resolve, reject) => {
