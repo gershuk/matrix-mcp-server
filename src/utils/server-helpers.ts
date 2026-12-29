@@ -1,11 +1,21 @@
 import { createMatrixClient } from "../matrix/client.js";
 import { TokenExchangeConfig } from "../auth/tokenExchange.js";
+import { loginWithPassword } from "../auth/passwordLogin.js";
 
 // Environment configuration
 export const ENABLE_OAUTH = process.env.ENABLE_OAUTH === "true";
 export const ENABLE_TOKEN_EXCHANGE = process.env.ENABLE_TOKEN_EXCHANGE === "true";
 export const defaultHomeserverUrl =
   process.env.MATRIX_HOMESERVER_URL || "https://localhost:8008/";
+
+// Password login configuration (used when no access token is provided)
+export const passwordLoginUser = process.env.MATRIX_USERNAME || "";
+export const passwordLoginPassword = process.env.MATRIX_PASSWORD || "";
+export const defaultMatrixUserId =
+  process.env.MATRIX_USER_ID ||
+  (passwordLoginUser && process.env.MATRIX_DOMAIN
+    ? `@${passwordLoginUser}:${process.env.MATRIX_DOMAIN}`
+    : "");
 
 // OAuth/Token exchange configuration
 export const tokenExchangeConfig: TokenExchangeConfig = {
@@ -59,7 +69,7 @@ export function getMatrixContext(
   const matrixUserId =
     (Array.isArray(headers?.["matrix_user_id"])
       ? headers?.["matrix_user_id"][0]
-      : headers?.["matrix_user_id"]) || "";
+      : headers?.["matrix_user_id"]) || defaultMatrixUserId;
   const homeserverUrl =
     (Array.isArray(headers?.["matrix_homeserver_url"])
       ? headers?.["matrix_homeserver_url"][0]
@@ -75,10 +85,25 @@ export async function createConfiguredMatrixClient(
   matrixUserId: string,
   accessToken: string
 ) {
+  let resolvedToken = accessToken;
+  let resolvedUserId = matrixUserId;
+
+  if (!resolvedToken && !ENABLE_OAUTH && passwordLoginUser && passwordLoginPassword) {
+    const login = await loginWithPassword(
+      homeserverUrl,
+      passwordLoginUser,
+      passwordLoginPassword
+    );
+    resolvedToken = login.accessToken;
+    if (!resolvedUserId) {
+      resolvedUserId = login.userId;
+    }
+  }
+
   return createMatrixClient({
     homeserverUrl,
-    userId: matrixUserId,
-    accessToken,
+    userId: resolvedUserId,
+    accessToken: resolvedToken,
     enableOAuth: ENABLE_OAUTH,
     tokenExchangeConfig: tokenExchangeConfig,
     enableTokenExchange: ENABLE_TOKEN_EXCHANGE,

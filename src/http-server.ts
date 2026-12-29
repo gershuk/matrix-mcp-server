@@ -136,6 +136,8 @@ if (
   app.use("/mcp", routes);
 }
 
+const listenHost = process.env.LISTEN_HOST || "127.0.0.1";
+
 // Start server with HTTP or HTTPS based on configuration
 if (ENABLE_HTTPS) {
   if (!SSL_KEY_PATH || !SSL_CERT_PATH) {
@@ -149,7 +151,7 @@ if (ENABLE_HTTPS) {
     const credentials = { key: privateKey, cert: certificate };
 
     const httpsServer = https.createServer(credentials, app);
-    httpsServer.listen(PORT, "127.0.0.1", () => {
+    httpsServer.listen(PORT, listenHost, () => {
       console.log(`MCP HTTPS Server listening on port ${PORT}`);
       console.log(`MCP endpoint: https://localhost:${PORT}/mcp`);
     });
@@ -177,7 +179,7 @@ if (ENABLE_HTTPS) {
     process.exit(1);
   }
 } else {
-  const server = app.listen(PORT, "127.0.0.1", () => {
+  const server = app.listen(PORT, listenHost, () => {
     console.log(`MCP HTTP Server listening on port ${PORT}`);
     console.log(`MCP endpoint: http://localhost:${PORT}/mcp`);
   });
